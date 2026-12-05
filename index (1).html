@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Умные карточки [DEV]</title>
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+    <meta name="googlebot" content="noindex, nofollow">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#1e293b">
+    <link rel="icon" type="image/png" href="../icon.png">
+    <link rel="apple-touch-icon" href="../icon.png">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0e1116;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+            color: #eef2f7;
+        }
+        #app-frame {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+            background: transparent;
+        }
+
+        /* Кнопка-ярлык разработчика */
+        #dev-fab {
+            position: fixed;
+            right: 12px;
+            top: 76%;
+            z-index: 9000;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 11px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            user-select: none;
+            touch-action: none;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+        }
+        #dev-fab .dev-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 2px;
+            background: #22c55e;
+            flex-shrink: 0;
+        }
+        #dev-fab.offline .dev-dot {
+            background: #f59e0b;
+        }
+
+        /* HUD отладчика свайпов */
+        #swipe-hud {
+            position: fixed;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            z-index: 8990;
+            display: none;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.92);
+            color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.45;
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+        }
+        #swipe-hud.visible {
+            display: block;
+        }
+
+        /* Панель разработчика */
+        #dev-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.68);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        #dev-backdrop.open {
+            display: flex;
+        }
+        @media (min-width: 640px) {
+            #dev-backdrop {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+        #dev-panel {
+            width: 100%;
+            max-width: 680px;
+            max-height: 88dvh;
+            display: flex;
+            flex-direction: column;
+            background: #131820;
+            color: #eef2f7;
+            border: 1px solid #293241;
+            border-radius: 20px 20px 0 0;
+            overflow: hidden;
+            box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+        }
+        @media (min-width: 640px) {
+            #dev-panel {
+                border-radius: 20px;
+                max-height: 86vh;
+            }
+        }
+
+        .dev-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 16px;
+            border-bottom: 1px solid #252e3d;
+            background: #171d27;
+        }
+        .dev-title-wrap {
+            min-width: 0;
+        }
+        .dev-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dev-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            letter-spacing: 0.04em;
+        }
+        .dev-sub {
+            margin: 2px 0 0;
+            font-size: 11px;
+            color: #93a0b2;
+        }
+        .dev-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .dev-nav {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 4px;
+            padding: 8px 12px;
+            background: #10141b;
+            border-bottom: 1px solid #252e3d;
+        }
+        .dev-nav-btn {
+            border: 1px solid transparent;
+            background: transparent;
+            color: #93a0b2;
+            padding: 7px 4px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dev-nav-btn.active {
+            background: #1e2633;
+            color: #f8fafc;
+            border-color: #334155;
+        }
+
+        .dev-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .dev-section {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .dev-section.active {
+            display: flex;
+        }
+        .dev-card {
+            background: #181e28;
+            border: 1px solid #283140;
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .dev-card-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #93a0b2;
+            margin: 0;
+        }
+        .dev-btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .dev-btn-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .dev-btn-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .dbtn {
+            appearance: none;
+            border: 1px solid #2f3a4b;
+            background: #202836;
+            color: #eef2f7;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            line-height: 1.25;
+        }
+        .dbtn:active {
+            transform: scale(0.98);
+        }
+        .dbtn-primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        .dbtn-amber {
+            background: rgba(217, 119, 6, 0.18);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fcd34d;
+        }
+        .dbtn-green {
+            background: rgba(22, 163, 74, 0.2);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #86efac;
+        }
+        .dbtn-danger {
+            background: rgba(225, 29, 72, 0.18);
+            border-color: rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+        }
+        .dbtn-sm {
+            padding: 6px 8px;
+            font-size: 11px;
+            border-radius: 8px;
+        }
+
+        .dev-kv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .dev-kv {
+            background: #12171f;
+            border: 1px solid #242d3b;
+            border-radius: 10px;
+            padding: 7px 9px;
+            min-width: 0;
+        }
+        .dev-kv-k {
+            font-size: 10px;
+            color: #8b98aa;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dev-kv-v {
+            font-size: 12px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dev-input, .dev-textarea {
+            width: 100%;
+            background: #0e1218;
+            border: 1px solid #2e3848;
+            color: #f1f5f9;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+        }
+        .dev-log {
+            background: #0b0e13;
+            border: 1px solid #242d3b;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.45;
+            max-height: 170px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #cbd5e1;
+        }
+        #dev-toast {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            z-index: 9900;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            white-space: nowrap;
+            max-width: calc(100vw - 24px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #dev-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Экран доступа по секретному ключу */
+        body.locked #app-frame,
+        body.locked #dev-fab,
+        body.locked #swipe-hud {
+            display: none !important;
+        }
+        #dev-auth-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 9800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: #0e1116;
+            overflow-y: auto;
+        }
+        #dev-auth-gate.hidden {
+            display: none;
+        }
+        .dev-auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: #131820;
+            border: 1px solid #283140;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .dev-auth-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+        }
+        .dev-auth-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .dev-auth-desc {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #93a0b2;
+        }
+        .dev-auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .dev-auth-label {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+        .dev-auth-error {
+            display: none;
+            font-size: 12px;
+            line-height: 1.4;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(225, 29, 72, 0.16);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            color: #fda4af;
+        }
+        .dev-auth-error.show {
+            display: block;
+        }
+        .dev-auth-view {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .dev-auth-view.active {
+            display: flex;
+        }
+        .dev-note {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #93a0b2;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="locked">
+    <div id="dev-auth-gate" role="dialog" aria-modal="true" aria-labelledby="dev-auth-heading">
+        <div class="dev-auth-card">
+            <span class="dev-auth-badge">DEV ACCESS</span>
+
+            <div id="auth-view-loading" class="dev-auth-view active">
+                <h1 id="dev-auth-heading" class="dev-auth-title">Закрытая зона разработчика</h1>
+                <p class="dev-auth-desc">Проверяем параметры доступа...</p>
+            </div>
+
+            <div id="auth-view-setup" class="dev-auth-view">
+                <h1 class="dev-auth-title">Создание секретного ключа</h1>
+                <p class="dev-auth-desc">Секретный ключ ещё не задан. Задайте свой ключ от 8 символов, чтобы заблокировать вход для посторонних.</p>
+                <form class="dev-auth-form" onsubmit="submitSetupKey(event)">
+                    <label class="dev-auth-label">
+                        <span>Секретный ключ</span>
+                        <input id="auth-setup-key" class="dev-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Минимум 8 символов" required>
+                    </label>
+                    <label class="dev-auth-label">
+                        <span>Повторите ключ</span>
+                        <input id="auth-setup-confirm" class="dev-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Повторите ввод" required>
+                    </label>
+                    <div id="auth-setup-error" class="dev-auth-error"></div>
+                    <button id="auth-setup-btn" type="submit" class="dbtn dbtn-primary">Сохранить ключ и войти</button>
+                </form>
+            </div>
+
+            <div id="auth-view-login" class="dev-auth-view">
+                <h1 class="dev-auth-title">Вход по секретному ключу</h1>
+                <p id="auth-login-desc" class="dev-auth-desc">Введите секретный ключ для доступа к инструментам тестирования.</p>
+                <form class="dev-auth-form" onsubmit="submitLoginKey(event)">
+                    <label class="dev-auth-label">
+                        <span>Секретный ключ</span>
+                        <input id="auth-login-key" class="dev-input" type="password" autocomplete="current-password" maxlength="256" placeholder="Введите ключ" required>
+                    </label>
+                    <div id="auth-login-error" class="dev-auth-error"></div>
+                    <button id="auth-login-btn" type="submit" class="dbtn dbtn-primary">Разблокировать</button>
+                </form>
+            </div>
+
+            <div id="auth-view-locked" class="dev-auth-view">
+                <h1 class="dev-auth-title">Доступ закрыт</h1>
+                <p class="dev-auth-desc">На статическом хостинге проверка ключа не настроена, поэтому обычные посетители не могут открыть этот раздел.</p>
+                <p class="dev-note">Чтобы включить вход на GitHub Pages, откройте этот раздел в среде с сервером (AI Studio), задайте ключ и сгенерируйте PBKDF2-хеш во вкладке «Обзор» или подключите Cloudflare Worker.</p>
+                <button type="button" class="dbtn" onclick="initDevAuthGate()">Проверить снова</button>
+            </div>
+        </div>
+    </div>
+
+    <iframe id="app-frame" src="about:blank" title="Умные карточки (тестовая среда)"></iframe>
+
+    <button id="dev-fab" type="button" aria-label="Открыть панель разработчика">
+        <span class="dev-dot" aria-hidden="true"></span>
+        <span>DEV</span>
+    </button>
+
+    <div id="swipe-hud" aria-live="polite">Swipe HUD: ожидание касания...</div>
+    <div id="dev-toast">Готово</div>
+
+    <div id="dev-backdrop" role="dialog" aria-modal="true" aria-labelledby="dev-panel-title">
+        <div id="dev-panel">
+            <div class="dev-head">
+                <div class="dev-title-wrap">
+                    <h2 class="dev-title" id="dev-panel-title">
+                        <span>Тест и отладка</span>
+                        <span class="dev-tag">NON-PUBLIC</span>
+                    </h2>
+                    <p class="dev-sub" id="dev-sync-subtitle">Синхронизировано с основной версией</p>
+                </div>
+                <div class="dev-head-actions">
+                    <button type="button" class="dbtn dbtn-sm dbtn-amber" onclick="lockDevApp()">Заблокировать</button>
+                    <button type="button" class="dbtn dbtn-sm" onclick="reloadMainApp(true)">Обновить без кэша</button>
+                    <button type="button" class="dbtn dbtn-sm" onclick="closeDevDrawer()">Закрыть</button>
+                </div>
+            </div>
+
+            <div class="dev-nav" role="tablist">
+                <button type="button" class="dev-nav-btn active" data-dev-tab="overview" onclick="switchDevTab('overview')">Обзор</button>
+                <button type="button" class="dev-nav-btn" data-dev-tab="data" onclick="switchDevTab('data')">Данные</button>
+                <button type="button" class="dev-nav-btn" data-dev-tab="streak" onclick="switchDevTab('streak')">Огонёк</button>
+                <button type="button" class="dev-nav-btn" data-dev-tab="study" onclick="switchDevTab('study')">Учёба</button>
+                <button type="button" class="dev-nav-btn" data-dev-tab="network" onclick="switchDevTab('network')">Сеть/PWA</button>
+            </div>
+
+            <div class="dev-body">
+                <!-- ВКЛАДКА 1: ОБЗОР И ОФОРМЛЕНИЕ -->
+                <div id="dev-sec-overview" class="dev-section active">
+                    <div class="dev-card">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <h3 class="dev-card-title">Состояние приложения</h3>
+                            <button type="button" class="dbtn dbtn-sm" onclick="refreshDiagnostics()">Обновить</button>
+                        </div>
+                        <div class="dev-kv-grid" id="dev-diag-grid"></div>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn" onclick="copyDiagnosticsJson()">Скопировать JSON</button>
+                            <button type="button" class="dbtn" onclick="reloadMainApp(false)">Перезагрузить кадр</button>
+                        </div>
+                    </div>
+
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Быстрое переключение оформления</h3>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn" onclick="setAppLang('ru')">Язык: RU</button>
+                            <button type="button" class="dbtn" onclick="setAppLang('en')">Язык: EN</button>
+                        </div>
+                        <div class="dev-btn-grid-3">
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppTheme('system')">Системная</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppTheme('light')">Светлая</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppTheme('dark')">Тёмная</button>
+                        </div>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppPalette('classic')">Классическая</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppPalette('paper')">Бумажная</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppPalette('sage')">Шалфей</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppPalette('glass')">Жидкое стекло</button>
+                        </div>
+                    </div>
+
+                    <div class="dev-card">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <h3 class="dev-card-title">Доступ и секретный ключ</h3>
+                            <span id="dev-auth-mode-badge" class="dev-tag">SERVER</span>
+                        </div>
+                        <p id="dev-auth-mode-note" class="dev-note">Сессия держится только в оперативной памяти вкладки.</p>
+                        <div id="dev-change-key-wrap" style="display:none;flex-direction:column;gap:8px;">
+                            <input id="dev-new-key" class="dev-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Новый секретный ключ (от 8 символов)">
+                            <input id="dev-new-key-confirm" class="dev-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Повторите новый ключ">
+                            <button type="button" class="dbtn dbtn-sm" onclick="changeClaimedServerKey()">Сменить серверный ключ</button>
+                        </div>
+                        <div style="border-top:1px solid #252e3d;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                            <p class="dev-note">Защита для GitHub Pages (в коде хранится только солёный хеш без самого ключа):</p>
+                            <input id="dev-gh-key" class="dev-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ключ для GitHub Pages (от 8 символов)">
+                            <div class="dev-btn-grid">
+                                <button type="button" class="dbtn dbtn-sm" onclick="generateStaticHashSnippet()">Сгенерировать хеш</button>
+                                <button type="button" class="dbtn dbtn-sm" onclick="showCloudflareWorkerSnippet()">Шаблон Worker</button>
+                            </div>
+                            <pre id="dev-gh-hash-output" class="dev-log" style="display:none;"></pre>
+                            <button id="dev-gh-copy-btn" type="button" class="dbtn dbtn-sm" style="display:none;" onclick="copyStaticHashOutput()">Скопировать результат</button>
+                        </div>
+                        <button type="button" class="dbtn dbtn-amber" onclick="lockDevApp()">Выйти и заблокировать панель</button>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 2: ДАННЫЕ И МОБИЛЬНАЯ КОНСОЛЬ -->
+                <div id="dev-sec-data" class="dev-section">
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Тестовые наборы карточек</h3>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-primary" onclick="insertDemoDeck()">+ Демо-колода (6 карт.)</button>
+                            <button type="button" class="dbtn" onclick="insertStressDeck()">+ Стресс-тест (30 карт.)</button>
+                        </div>
+                    </div>
+
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Снимки памяти и сброс</h3>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-green" onclick="saveStorageSnapshot()">Сохранить снимок</button>
+                            <button type="button" class="dbtn dbtn-amber" onclick="restoreStorageSnapshot()">Восстановить снимок</button>
+                        </div>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn" onclick="inspectLocalStorage()">Показать localStorage</button>
+                            <button type="button" id="dev-reset-btn" class="dbtn dbtn-danger" onclick="handleFullResetClick()">Полный сброс данных</button>
+                        </div>
+                    </div>
+
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Консоль (выполнение JS в приложении)</h3>
+                        <input id="dev-console-input" class="dev-input" type="text" placeholder="computeStreakStats()" value="computeStreakStats()">
+                        <div class="dev-btn-grid-3">
+                            <button type="button" class="dbtn dbtn-primary dbtn-sm" onclick="runConsoleInput()">Выполнить</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setConsoleCmd('appData.decks')">Колоды</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setConsoleCmd('uiState')">uiState</button>
+                        </div>
+                        <pre id="dev-console-output" class="dev-log">Готово к выполнению команд в окне основного приложения.</pre>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 3: ОГОНЁК АКТИВНОСТИ -->
+                <div id="dev-sec-streak" class="dev-section">
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Управление серией дней</h3>
+                        <div class="dev-kv-grid" id="dev-streak-grid"></div>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-amber" onclick="devIgniteToday()">Зажечь сегодня</button>
+                            <button type="button" class="dbtn" onclick="devUnlightToday()">Снять сегодня</button>
+                            <button type="button" class="dbtn" onclick="devSetStreakDays(7)">Серия 7 дней</button>
+                            <button type="button" class="dbtn" onclick="devSetStreakDays(30)">Серия 30 дней</button>
+                            <button type="button" class="dbtn" onclick="devShiftStreakYesterday()">Сдвиг на -1 день</button>
+                            <button type="button" class="dbtn" onclick="openAppModal('openStreakModal()')">Открыть календарь</button>
+                        </div>
+                        <button type="button" class="dbtn dbtn-danger" onclick="devResetStreak()">Сбросить историю огонька</button>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 4: ТРЕНАЖЁР, ЖЕСТЫ И ИИ -->
+                <div id="dev-sec-study" class="dev-section">
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Вкладки и тренажёр</h3>
+                        <div class="dev-btn-grid-5">
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppTab('decks')">Колоды</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppTab('study')">Учить</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppTab('ai')">ИИ</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppTab('editor')">Ред.</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppTab('share')">Обмен</button>
+                        </div>
+                        <div class="dev-btn-grid-3">
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('prevCard()')">Назад</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('flipCard()')">Перевернуть</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('nextCard()')">Вперёд</button>
+                        </div>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('markRepeatCard()')">Повторить</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('markKnowCard()')">Знаю</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('shuffleStudyCards()')">Перемешать</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="runInApp('restoreStudyCardsOrder()')">По порядку</button>
+                        </div>
+                        <button type="button" class="dbtn" onclick="runInApp('toggleStudyHardFilter()')">Переключить «Только сложные»</button>
+                    </div>
+
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Свайпы и окна приложения</h3>
+                        <button type="button" id="dev-swipe-hud-btn" class="dbtn" onclick="toggleSwipeHud()">Включить HUD отладки свайпов</button>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppAIMode('chat')">ИИ: через чат</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="setAppAIMode('api')">ИИ: через API</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="toggleAISkeleton()">Скелетон ИИ</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppModal('openApiKeyModal()')">Ключ API</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppLegal('privacy')">Политика данных</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppLegal('terms')">Оферта</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 5: СЕТЬ, PWA И КЭШ -->
+                <div id="dev-sec-network" class="dev-section">
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Офлайн-эмуляция и PWA-баннеры</h3>
+                        <button type="button" id="dev-offline-btn" class="dbtn" onclick="toggleOfflineEmulation()">Эмуляция офлайна: выкл</button>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-sm" onclick="showPWABannerPreview(); closeDevDrawer();">Показать PWA-баннер</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="openAppIOSModal()">Окно для iOS</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="resetPWADismiss()">Сбросить скрытие 14 дн.</button>
+                            <button type="button" class="dbtn dbtn-sm" onclick="showAppTestToast()">Тест-тост</button>
+                        </div>
+                    </div>
+
+                    <div class="dev-card">
+                        <h3 class="dev-card-title">Service Worker и Cache Storage</h3>
+                        <pre id="dev-sw-info" class="dev-log">Загрузка...</pre>
+                        <div class="dev-btn-grid">
+                            <button type="button" class="dbtn dbtn-danger" onclick="clearSwAndCaches()">Очистить SW и кэш</button>
+                            <button type="button" class="dbtn" onclick="refreshSwInfo()">Обновить список</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Нормализация пути /dev -> /dev/ для корректного разрешения ../index.html и ./manifest.json
+        if (!location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) {
+            history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
+        }
+
+        const SNAPSHOT_STORAGE_KEY = 'sc_dev_snapshot_v1';
+        const FAB_POS_STORAGE_KEY = 'sc_dev_fab_top';
+
+        // Опциональная защита для статического хостинга (GitHub Pages):
+        // 1) URL Cloudflare Worker или
+        // 2) Соль и PBKDF2-хеш, сгенерированные во вкладке «Обзор» -> «Доступ и секретный ключ».
+        const CF_AUTH_ENDPOINT = '';
+        const STATIC_AUTH_SALT = '';
+        const STATIC_AUTH_HASH = '';
+        const STATIC_PBKDF2_ITERS = 150000;
+
+        const appFrame = document.getElementById('app-frame');
+        const devFab = document.getElementById('dev-fab');
+        const devBackdrop = document.getElementById('dev-backdrop');
+        const swipeHud = document.getElementById('swipe-hud');
+        const devAuthGate = document.getElementById('dev-auth-gate');
+
+        let isDevUnlocked = false;
+        let devAuthToken = null;
+        let authBackendKind = 'none'; // 'server' | 'worker' | 'static-pbkdf2' | 'static-unconfigured'
+        let serverAuthMode = 'unclaimed'; // 'unclaimed' | 'claimed' | 'env'
+        let staticFailCount = 0;
+        let staticCooldownUntil = 0;
+
+        let isEmulatedOffline = false;
+        let isSwipeHudEnabled = false;
+        let resetConfirmArmed = false;
+        let resetConfirmTimer = null;
+        let toastTimer = null;
+        let swipeDetachFn = null;
+
+        function setAuthGateView(viewName) {
+            ['loading', 'setup', 'login', 'locked'].forEach(name => {
+                const el = document.getElementById('auth-view-' + name);
+                if (el) el.classList.toggle('active', name === viewName);
+            });
+        }
+
+        function setAuthError(targetId, message) {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            el.textContent = message || '';
+            el.classList.toggle('show', Boolean(message));
+        }
+
+        function bytesToHex(bytes) {
+            return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function hexToBytes(hex) {
+            const clean = String(hex || '').trim();
+            if (!/^[0-9a-f]+$/i.test(clean) || clean.length % 2 !== 0) return null;
+            const out = new Uint8Array(clean.length / 2);
+            for (let i = 0; i < out.length; i++) {
+                out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+            }
+            return out;
+        }
+
+        function constantTimeEqualHex(a, b) {
+            if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length || a.length === 0) return false;
+            const lowA = a.toLowerCase();
+            const lowB = b.toLowerCase();
+            let diff = 0;
+            for (let i = 0; i < lowA.length; i++) {
+                diff |= lowA.charCodeAt(i) ^ lowB.charCodeAt(i);
+            }
+            return diff === 0;
+        }
+
+        async function derivePbkdf2Hex(secretKey, saltBytes) {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error('WebCrypto не поддерживается в этом браузере');
+            }
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey(
+                'raw',
+                enc.encode(secretKey),
+                { name: 'PBKDF2' },
+                false,
+                ['deriveBits']
+            );
+            const bits = await window.crypto.subtle.deriveBits(
+                {
+                    name: 'PBKDF2',
+                    salt: saltBytes,
+                    iterations: STATIC_PBKDF2_ITERS,
+                    hash: 'SHA-256'
+                },
+                keyMaterial,
+                256
+            );
+            return bytesToHex(new Uint8Array(bits));
+        }
+
+        function updateAccessPanelUI() {
+            const badge = document.getElementById('dev-auth-mode-badge');
+            const note = document.getElementById('dev-auth-mode-note');
+            const changeWrap = document.getElementById('dev-change-key-wrap');
+
+            if (badge) {
+                if (authBackendKind === 'server') {
+                    badge.textContent = serverAuthMode === 'env' ? 'ENV SECRET' : 'SERVER KEY';
+                } else if (authBackendKind === 'worker') {
+                    badge.textContent = 'WORKER';
+                } else if (authBackendKind === 'static-pbkdf2') {
+                    badge.textContent = 'PBKDF2';
+                } else {
+                    badge.textContent = 'LOCKED';
+                }
+            }
+
+            if (note) {
+                if (authBackendKind === 'server' && serverAuthMode === 'env') {
+                    note.textContent = 'Ключ задан через переменную DEV_SECRET_KEY в настройках секретов. Токен сессии хранится только в памяти вкладки.';
+                } else if (authBackendKind === 'server') {
+                    note.textContent = 'Ключ сохранён на сервере в хешированном виде (scrypt). Токен сессии хранится только в памяти вкладки.';
+                } else if (authBackendKind === 'worker') {
+                    note.textContent = 'Проверка ключа выполняется через подключённый Cloudflare Worker.';
+                } else if (authBackendKind === 'static-pbkdf2') {
+                    note.textContent = 'Проверка на статическом хостинге выполняется по солёному хешу PBKDF2-SHA256.';
+                }
+            }
+
+            if (changeWrap) {
+                changeWrap.style.display = (authBackendKind === 'server' && serverAuthMode === 'claimed') ? 'flex' : 'none';
+            }
+        }
+
+        function unlockDevApp() {
+            isDevUnlocked = true;
+            document.body.classList.remove('locked');
+            if (devAuthGate) devAuthGate.classList.add('hidden');
+            updateAccessPanelUI();
+            loadMainApp(false);
+        }
+
+        async function lockDevApp() {
+            const tokenToRevoke = devAuthToken;
+            devAuthToken = null;
+            isDevUnlocked = false;
+            detachSwipeHudFromFrame();
+            if (swipeHud) swipeHud.classList.remove('visible');
+            isSwipeHudEnabled = false;
+            const hudBtn = document.getElementById('dev-swipe-hud-btn');
+            if (hudBtn) hudBtn.textContent = 'Включить HUD отладки свайпов';
+
+            closeDevDrawer();
+            document.body.classList.add('locked');
+            if (appFrame) appFrame.src = 'about:blank';
+            if (devAuthGate) devAuthGate.classList.remove('hidden');
+
+            if (tokenToRevoke && authBackendKind === 'server') {
+                try {
+                    await fetch('../api/dev-auth/logout', {
+                        method: 'POST',
+                        headers: { Authorization: 'Bearer ' + tokenToRevoke },
+                        credentials: 'omit'
+                    });
+                } catch (err) {}
+            }
+
+            const loginInput = document.getElementById('auth-login-key');
+            if (loginInput) loginInput.value = '';
+            setAuthError('auth-login-error', '');
+            setAuthError('auth-setup-error', '');
+            await initDevAuthGate();
+        }
+
+        async function initDevAuthGate() {
+            setAuthGateView('loading');
+            setAuthError('auth-setup-error', '');
+            setAuthError('auth-login-error', '');
+
+            try {
+                const res = await fetch('../api/dev-auth/status', {
+                    method: 'GET',
+                    cache: 'no-store',
+                    credentials: 'omit'
+                });
+                const ct = res.headers.get('content-type') || '';
+                if (res.ok && ct.includes('application/json')) {
+                    const data = await res.json();
+                    if (data && (data.mode === 'unclaimed' || data.mode === 'claimed' || data.mode === 'env')) {
+                        authBackendKind = 'server';
+                        serverAuthMode = data.mode;
+                        if (data.mode === 'unclaimed') {
+                            setAuthGateView('setup');
+                            setTimeout(() => {
+                                const el = document.getElementById('auth-setup-key');
+                                if (el) el.focus();
+                            }, 30);
+                        } else {
+                            setAuthGateView('login');
+                            setTimeout(() => {
+                                const el = document.getElementById('auth-login-key');
+                                if (el) el.focus();
+                            }, 30);
+                        }
+                        return;
+                    }
+                }
+            } catch (err) {}
+
+            if (CF_AUTH_ENDPOINT && CF_AUTH_ENDPOINT.trim()) {
+                authBackendKind = 'worker';
+                setAuthGateView('login');
+                return;
+            }
+
+            if (
+                STATIC_AUTH_SALT &&
+                STATIC_AUTH_HASH &&
+                hexToBytes(STATIC_AUTH_SALT) &&
+                /^[0-9a-f]{64}$/i.test(STATIC_AUTH_HASH.trim())
+            ) {
+                authBackendKind = 'static-pbkdf2';
+                setAuthGateView('login');
+                return;
+            }
+
+            authBackendKind = 'static-unconfigured';
+            setAuthGateView('locked');
+        }
+
+        async function submitSetupKey(event) {
+            event.preventDefault();
+            setAuthError('auth-setup-error', '');
+            const keyEl = document.getElementById('auth-setup-key');
+            const confirmEl = document.getElementById('auth-setup-confirm');
+            const btn = document.getElementById('auth-setup-btn');
+            const key = keyEl ? keyEl.value.trim() : '';
+            const confirmKey = confirmEl ? confirmEl.value.trim() : '';
+
+            if (key.length < 8 || key.length > 128) {
+                setAuthError('auth-setup-error', 'Секретный ключ должен содержать от 8 до 128 символов.');
+                return;
+            }
+            if (key !== confirmKey) {
+                setAuthError('auth-setup-error', 'Ключи не совпадают.');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('../api/dev-auth/setup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key }),
+                    credentials: 'omit'
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.token) {
+                    setAuthError('auth-setup-error', data.error || 'Не удалось сохранить ключ.');
+                    if (res.status === 409) {
+                        await initDevAuthGate();
+                    }
+                    return;
+                }
+                devAuthToken = data.token;
+                serverAuthMode = 'claimed';
+                if (keyEl) keyEl.value = '';
+                if (confirmEl) confirmEl.value = '';
+                unlockDevApp();
+            } catch (err) {
+                setAuthError('auth-setup-error', 'Ошибка сети при сохранении ключа.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function submitLoginKey(event) {
+            event.preventDefault();
+            setAuthError('auth-login-error', '');
+            const keyEl = document.getElementById('auth-login-key');
+            const btn = document.getElementById('auth-login-btn');
+            const key = keyEl ? keyEl.value.trim() : '';
+
+            if (!key) {
+                setAuthError('auth-login-error', 'Введите секретный ключ.');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                if (authBackendKind === 'server') {
+                    const res = await fetch('../api/dev-auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ key }),
+                        credentials: 'omit'
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.token) {
+                        setAuthError('auth-login-error', data.error || 'Неверный секретный ключ.');
+                        return;
+                    }
+                    devAuthToken = data.token;
+                    if (data.mode) serverAuthMode = data.mode;
+                    if (keyEl) keyEl.value = '';
+                    unlockDevApp();
+                    return;
+                }
+
+                if (authBackendKind === 'worker') {
+                    const res = await fetch(CF_AUTH_ENDPOINT.trim(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ key }),
+                        credentials: 'omit'
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.ok) {
+                        setAuthError('auth-login-error', data.error || 'Неверный секретный ключ.');
+                        return;
+                    }
+                    devAuthToken = data.token || null;
+                    if (keyEl) keyEl.value = '';
+                    unlockDevApp();
+                    return;
+                }
+
+                if (authBackendKind === 'static-pbkdf2') {
+                    const now = Date.now();
+                    if (staticCooldownUntil > now) {
+                        const secs = Math.ceil((staticCooldownUntil - now) / 1000);
+                        setAuthError('auth-login-error', `Слишком много попыток. Подождите ${secs} сек.`);
+                        return;
+                    }
+                    const saltBytes = hexToBytes(STATIC_AUTH_SALT);
+                    const computed = await derivePbkdf2Hex(key, saltBytes);
+                    if (!constantTimeEqualHex(computed, STATIC_AUTH_HASH.trim())) {
+                        staticFailCount += 1;
+                        if (staticFailCount >= 5) {
+                            staticCooldownUntil = Date.now() + 30000;
+                            staticFailCount = 0;
+                        }
+                        setAuthError('auth-login-error', 'Неверный секретный ключ.');
+                        return;
+                    }
+                    staticFailCount = 0;
+                    staticCooldownUntil = 0;
+                    if (keyEl) keyEl.value = '';
+                    unlockDevApp();
+                    return;
+                }
+
+                setAuthError('auth-login-error', 'Проверка доступа не настроена.');
+            } catch (err) {
+                setAuthError('auth-login-error', 'Ошибка проверки ключа: ' + (err && err.message ? err.message : 'сеть'));
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function changeClaimedServerKey() {
+            const k1El = document.getElementById('dev-new-key');
+            const k2El = document.getElementById('dev-new-key-confirm');
+            const key = k1El ? k1El.value.trim() : '';
+            const confirmKey = k2El ? k2El.value.trim() : '';
+
+            if (key.length < 8 || key.length > 128) {
+                showDevToast('Ключ должен быть от 8 до 128 символов');
+                return;
+            }
+            if (key !== confirmKey) {
+                showDevToast('Новые ключи не совпадают');
+                return;
+            }
+            if (!devAuthToken) {
+                showDevToast('Сессия устарела, войдите заново');
+                await lockDevApp();
+                return;
+            }
+
+            try {
+                const res = await fetch('../api/dev-auth/change', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + devAuthToken
+                    },
+                    body: JSON.stringify({ key }),
+                    credentials: 'omit'
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showDevToast(data.error || 'Не удалось сменить ключ');
+                    return;
+                }
+                if (k1El) k1El.value = '';
+                if (k2El) k2El.value = '';
+                showDevToast('Секретный ключ обновлён');
+            } catch (err) {
+                showDevToast('Ошибка сети при смене ключа');
+            }
+        }
+
+        async function generateStaticHashSnippet() {
+            const input = document.getElementById('dev-gh-key');
+            const outEl = document.getElementById('dev-gh-hash-output');
+            const copyBtn = document.getElementById('dev-gh-copy-btn');
+            const key = input ? input.value.trim() : '';
+
+            if (key.length < 8 || key.length > 128) {
+                showDevToast('Введите ключ от 8 до 128 символов');
+                return;
+            }
+
+            try {
+                const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+                const saltHex = bytesToHex(saltBytes);
+                const hashHex = await derivePbkdf2Hex(key, saltBytes);
+                if (input) input.value = '';
+
+                if (outEl) {
+                    outEl.textContent =
+                        `const STATIC_AUTH_SALT = '${saltHex}';\n` +
+                        `const STATIC_AUTH_HASH = '${hashHex}';`;
+                    outEl.style.display = 'block';
+                }
+                if (copyBtn) copyBtn.style.display = 'block';
+                showDevToast('Хеш сгенерирован без сохранения ключа');
+            } catch (err) {
+                showDevToast('Ошибка генерации хеша');
+            }
+        }
+
+        function showCloudflareWorkerSnippet() {
+            const outEl = document.getElementById('dev-gh-hash-output');
+            const copyBtn = document.getElementById('dev-gh-copy-btn');
+            const workerCode = [
+                '// Cloudflare Worker: добавьте переменную окружения DEV_SECRET_KEY',
+                'export default {',
+                '  async fetch(request, env) {',
+                '    const headers = {',
+                "      'Access-Control-Allow-Origin': 'https://ad-kocheshkov.github.io',",
+                "      'Access-Control-Allow-Methods': 'POST, OPTIONS',",
+                "      'Access-Control-Allow-Headers': 'Content-Type',",
+                "      'Content-Type': 'application/json'",
+                '    };',
+                "    if (request.method === 'OPTIONS') return new Response(null, { headers });",
+                "    if (request.method !== 'POST') return new Response('{\"ok\":false}', { status: 405, headers });",
+                '    const body = await request.json().catch(() => ({}));',
+                '    const ok = typeof body.key === "string" && body.key.trim() === env.DEV_SECRET_KEY;',
+                '    return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 401, headers });',
+                '  }',
+                '};'
+            ].join('\n');
+            if (outEl) {
+                outEl.textContent = workerCode;
+                outEl.style.display = 'block';
+            }
+            if (copyBtn) copyBtn.style.display = 'block';
+        }
+
+        function copyStaticHashOutput() {
+            const outEl = document.getElementById('dev-gh-hash-output');
+            if (!outEl || !outEl.textContent) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(outEl.textContent)
+                    .then(() => showDevToast('Скопировано в буфер обмена'))
+                    .catch(() => showDevToast('Выделите и скопируйте текст вручную'));
+            } else {
+                showDevToast('Выделите и скопируйте текст вручную');
+            }
+        }
+
+        function getMainWindow() {
+            return appFrame && appFrame.contentWindow ? appFrame.contentWindow : null;
+        }
+
+        function evalInApp(code) {
+            if (!isDevUnlocked) {
+                throw new Error('Панель заблокирована');
+            }
+            const win = getMainWindow();
+            if (!win || !win.document || !win.document.body) {
+                throw new Error('Приложение ещё загружается');
+            }
+            return win.eval(code);
+        }
+
+        function runInApp(code) {
+            try {
+                const res = evalInApp(code);
+                refreshDiagnostics();
+                return res;
+            } catch (err) {
+                showDevToast('Ошибка: ' + (err && err.message ? err.message : String(err)));
+                return undefined;
+            }
+        }
+
+        function setAppLang(lang) {
+            runInApp(`setLanguage(${JSON.stringify(lang)})`);
+        }
+        function setAppTheme(mode) {
+            runInApp(`setThemeMode(${JSON.stringify(mode)})`);
+        }
+        function setAppPalette(palette) {
+            runInApp(`setPalette(${JSON.stringify(palette)})`);
+        }
+        function openAppTab(tab) {
+            runInApp(`switchTab(${JSON.stringify(tab)})`);
+        }
+        function setAppAIMode(mode) {
+            runInApp(`switchTab('ai'); setAIGeneratorMode(${JSON.stringify(mode)})`);
+        }
+        function openAppModal(expr) {
+            runInApp(expr);
+            closeDevDrawer();
+        }
+        function openAppLegal(tab) {
+            runInApp(`openLegalModal(${JSON.stringify(tab)})`);
+            closeDevDrawer();
+        }
+        function openAppIOSModal() {
+            runInApp(`document.getElementById('modal-pwa-ios').classList.remove('hidden')`);
+            closeDevDrawer();
+        }
+        function showAppTestToast() {
+            runInApp(`showToast('Тест уведомления DEV')`);
+        }
+
+        function showDevToast(text) {
+            const el = document.getElementById('dev-toast');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        function loadMainApp(bypassCache = false) {
+            if (!isDevUnlocked) return;
+            const url = new URL('../index.html', location.href);
+            url.searchParams.set('dev_sync', String(Date.now()));
+            if (bypassCache) url.searchParams.set('nocache', '1');
+            appFrame.src = url.href;
+        }
+
+        function reloadMainApp(bypassCache = false) {
+            if (!isDevUnlocked) return;
+            if (bypassCache) {
+                clearSwAndCaches(true).finally(() => loadMainApp(true));
+            } else {
+                loadMainApp(false);
+            }
+            showDevToast(bypassCache ? 'Кэш сброшен, перезагружаем...' : 'Кадр обновлён');
+        }
+
+        appFrame.addEventListener('load', () => {
+            if (!isDevUnlocked || !appFrame.src || appFrame.src === 'about:blank') return;
+            isEmulatedOffline = false;
+            updateOfflineButtonUI();
+            if (isSwipeHudEnabled) attachSwipeHudToFrame();
+            if (devBackdrop.classList.contains('open')) {
+                refreshDiagnostics();
+                refreshSwInfo();
+            }
+            try {
+                const ver = evalInApp('APP_VERSION');
+                const sub = document.getElementById('dev-sync-subtitle');
+                if (sub) sub.textContent = `Основное приложение v${ver} (автосинхронизация)`;
+            } catch (e) {}
+        });
+
+        // Перетаскивание и открытие кнопки DEV без блокировки свайпов на телефоне
+        (function setupFab() {
+            const savedTop = localStorage.getItem(FAB_POS_STORAGE_KEY);
+            if (savedTop) {
+                const pct = parseFloat(savedTop);
+                if (!Number.isNaN(pct) && pct >= 8 && pct <= 90) {
+                    devFab.style.top = pct + '%';
+                }
+            }
+
+            let pointerId = null;
+            let startY = 0;
+            let startTopPx = 0;
+            let moved = false;
+
+            devFab.addEventListener('pointerdown', (e) => {
+                pointerId = e.pointerId;
+                startY = e.clientY;
+                startTopPx = devFab.getBoundingClientRect().top;
+                moved = false;
+                devFab.setPointerCapture(pointerId);
+            });
+
+            devFab.addEventListener('pointermove', (e) => {
+                if (pointerId !== e.pointerId) return;
+                const dy = e.clientY - startY;
+                if (Math.abs(dy) > 6) moved = true;
+                if (!moved) return;
+                const h = window.innerHeight || 640;
+                const nextTop = Math.max(52, Math.min(h - 52, startTopPx + dy));
+                const pct = (nextTop / h) * 100;
+                devFab.style.top = pct.toFixed(1) + '%';
+            });
+
+            const finishPointer = (e) => {
+                if (pointerId !== e.pointerId) return;
+                try { devFab.releasePointerCapture(pointerId); } catch (err) {}
+                pointerId = null;
+                if (moved) {
+                    localStorage.setItem(FAB_POS_STORAGE_KEY, parseFloat(devFab.style.top || '76').toFixed(1));
+                } else {
+                    openDevDrawer();
+                }
+            };
+
+            devFab.addEventListener('pointerup', finishPointer);
+            devFab.addEventListener('pointercancel', finishPointer);
+        })();
+
+        devBackdrop.addEventListener('click', (e) => {
+            if (e.target === devBackdrop) closeDevDrawer();
+        });
+
+        function openDevDrawer() {
+            devBackdrop.classList.add('open');
+            refreshDiagnostics();
+            refreshSwInfo();
+        }
+
+        function closeDevDrawer() {
+            devBackdrop.classList.remove('open');
+        }
+
+        function switchDevTab(tab) {
+            document.querySelectorAll('.dev-nav-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.devTab === tab);
+            });
+            document.querySelectorAll('.dev-section').forEach(sec => {
+                sec.classList.toggle('active', sec.id === `dev-sec-${tab}`);
+            });
+            if (tab === 'overview' || tab === 'streak') refreshDiagnostics();
+            if (tab === 'network') refreshSwInfo();
+        }
+
+        function collectDiagnostics() {
+            return evalInApp(`(() => {
+                const stats = computeStreakStats();
+                let storageBytes = 0;
+                try {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('flashcards_')) {
+                            storageBytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+                        }
+                    }
+                } catch (e) {}
+                return {
+                    version: APP_VERSION,
+                    activeTab: uiState.activeTab,
+                    decksCount: appData.decks.length,
+                    blocksCount: appData.decks.reduce((acc, d) => acc + (d.blocks ? d.blocks.length : 0), 0),
+                    cardsCount: appData.cards.length,
+                    hardCardsCount: appData.cards.filter(c => c.isHard).length,
+                    streakCurrent: stats.currentStreak,
+                    streakBest: stats.bestStreak,
+                    streakTotal: stats.totalDays,
+                    streakLitToday: stats.isLitToday,
+                    lang: currentLang,
+                    themeMode: getSavedThemeMode(),
+                    palette: getSavedPalette(),
+                    isDarkDOM: document.documentElement.classList.contains('dark'),
+                    isOffline: isAppOffline(),
+                    aiMode: currentAIGeneratorMode,
+                    aiModel: getSavedModel(),
+                    hasApiKey: Boolean(getSavedApiKey()),
+                    proxyUrl: getSavedProxyUrl() || 'DIRECT',
+                    storageKB: (storageBytes / 1024).toFixed(1) + ' KB'
+                };
+            })()`);
+        }
+
+        function refreshDiagnostics() {
+            const diagGrid = document.getElementById('dev-diag-grid');
+            const streakGrid = document.getElementById('dev-streak-grid');
+            try {
+                const d = collectDiagnostics();
+                devFab.classList.toggle('offline', Boolean(d.isOffline));
+
+                const items = [
+                    ['Версия', d.version],
+                    ['Вкладка', d.activeTab],
+                    ['Колоды / Блоки', `${d.decksCount} / ${d.blocksCount}`],
+                    ['Карточки / Сложные', `${d.cardsCount} / ${d.hardCardsCount}`],
+                    ['Язык / Палитра', `${d.lang.toUpperCase()} / ${d.palette}`],
+                    ['Тема', `${d.themeMode} (${d.isDarkDOM ? 'dark' : 'light'})`],
+                    ['ИИ-режим / Модель', `${d.aiMode} / ${d.aiModel}`],
+                    ['API-ключ / Сеть', `${d.hasApiKey ? 'да' : 'нет'} / ${d.isOffline ? 'офлайн' : 'онлайн'}`],
+                    ['Прокси', d.proxyUrl],
+                    ['Память localStorage', d.storageKB]
+                ];
+
+                if (diagGrid) {
+                    diagGrid.innerHTML = items.map(([k, v]) => `
+                        <div class="dev-kv">
+                            <div class="dev-kv-k">${escapeHtml(k)}</div>
+                            <div class="dev-kv-v">${escapeHtml(String(v))}</div>
+                        </div>
+                    `).join('');
+                }
+
+                if (streakGrid) {
+                    streakGrid.innerHTML = [
+                        ['Текущая серия', `${d.streakCurrent} дн.`],
+                        ['Рекорд', `${d.streakBest} дн.`],
+                        ['Всего дней', String(d.streakTotal)],
+                        ['Сегодня зажжён', d.streakLitToday ? 'да' : 'нет']
+                    ].map(([k, v]) => `
+                        <div class="dev-kv">
+                            <div class="dev-kv-k">${escapeHtml(k)}</div>
+                            <div class="dev-kv-v">${escapeHtml(v)}</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                if (diagGrid) {
+                    diagGrid.innerHTML = `<div class="dev-kv" style="grid-column:1/-1"><div class="dev-kv-v">${escapeHtml(err.message)}</div></div>`;
+                }
+            }
+        }
+
+        function copyDiagnosticsJson() {
+            try {
+                const text = JSON.stringify(collectDiagnostics(), null, 2);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => showDevToast('Диагностика скопирована')).catch(() => {
+                        setConsoleOutput(text);
+                        showDevToast('Смотрите вывод во вкладке «Данные»');
+                    });
+                } else {
+                    setConsoleOutput(text);
+                    showDevToast('Вывод записан во вкладку «Данные»');
+                }
+            } catch (err) {
+                showDevToast('Не удалось прочитать диагностику');
+            }
+        }
+
+        // ==================== ДАННЫЕ И КОНСОЛЬ ====================
+        function insertDemoDeck() {
+            runInApp(`(() => {
+                const deckId = uid('deck');
+                const block1Id = uid('blk');
+                const block2Id = uid('blk');
+                let nextOrder = getNextMaxCardOrder() + 1;
+
+                appData.decks.push({
+                    id: deckId,
+                    name: 'Демо: Космос и физика',
+                    blocks: [
+                        { id: block1Id, name: 'Солнечная система' },
+                        { id: block2Id, name: 'Законы физики' }
+                    ]
+                });
+
+                const samples = [
+                    [block1Id, 'Какая планета ближе всего к Солнцу?', 'Меркурий', false],
+                    [block1Id, 'Сколько спутников у Марса?', 'Два: Фобос и Деймос', true],
+                    [block1Id, 'Какая самая большая планета Солнечной системы?', 'Юпитер', false],
+                    [block2Id, 'Чему равна скорость света в вакууме?', 'Около 300 000 км/с (299 792 458 м/с)', true],
+                    [block2Id, 'Единица измерения электрического сопротивления', 'Ом', false],
+                    [block2Id, 'Кто сформулировал закон всемирного тяготения?', 'Исаак Ньютон', false]
+                ];
+
+                for (const [bId, q, a, hard] of samples) {
+                    appData.cards.push({
+                        id: uid('card'),
+                        deckId,
+                        blockId: bId,
+                        question: q,
+                        answer: a,
+                        isHard: hard,
+                        order: nextOrder++
+                    });
+                }
+
+                uiState.studyDeckId = deckId;
+                uiState.studyBlockId = 'all';
+                uiState.studyOnlyHard = false;
+                uiState.studyIndex = 0;
+                uiState.editorDeckId = deckId;
+                uiState.editorBlockId = 'all';
+                saveAllToStorage();
+                renderAll();
+                switchTab('study');
+            })()`);
+            closeDevDrawer();
+            showDevToast('Демо-колода добавлена');
+        }
+
+        function insertStressDeck() {
+            runInApp(`(() => {
+                const deckId = uid('deck');
+                const block1Id = uid('blk');
+                const block2Id = uid('blk');
+                let nextOrder = getNextMaxCardOrder() + 1;
+
+                appData.decks.push({
+                    id: deckId,
+                    name: 'Стресс-тест (30 карт.)',
+                    blocks: [
+                        { id: block1Id, name: 'Часть 1' },
+                        { id: block2Id, name: 'Часть 2' }
+                    ]
+                });
+
+                for (let i = 1; i <= 30; i++) {
+                    appData.cards.push({
+                        id: uid('card'),
+                        deckId,
+                        blockId: i <= 15 ? block1Id : block2Id,
+                        question: 'Тестовый вопрос #' + i + ': проверка прокрутки и свайпов на телефоне',
+                        answer: 'Ответ на карточку #' + i,
+                        isHard: i % 5 === 0,
+                        order: nextOrder++
+                    });
+                }
+
+                uiState.studyDeckId = deckId;
+                uiState.studyBlockId = 'all';
+                uiState.studyIndex = 0;
+                uiState.editorDeckId = deckId;
+                uiState.editorBlockId = 'all';
+                saveAllToStorage();
+                renderAll();
+                switchTab('editor');
+            })()`);
+            closeDevDrawer();
+            showDevToast('Добавлено 30 тестовых карточек');
+        }
+
+        function saveStorageSnapshot() {
+            try {
+                const win = getMainWindow();
+                const dump = {};
+                for (let i = 0; i < win.localStorage.length; i++) {
+                    const k = win.localStorage.key(i);
+                    if (k && k !== SNAPSHOT_STORAGE_KEY && k !== FAB_POS_STORAGE_KEY) {
+                        dump[k] = win.localStorage.getItem(k);
+                    }
+                }
+                localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), keys: dump }));
+                showDevToast(`Снимок сохранён (${Object.keys(dump).length} ключей)`);
+            } catch (err) {
+                showDevToast('Ошибка создания снимка');
+            }
+        }
+
+        function restoreStorageSnapshot() {
+            try {
+                const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+                if (!raw) {
+                    showDevToast('Снимок ещё не сохранён');
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                const win = getMainWindow();
+                Object.entries(parsed.keys || {}).forEach(([k, v]) => {
+                    win.localStorage.setItem(k, v);
+                });
+                loadMainApp(false);
+                showDevToast('Снимок восстановлен');
+            } catch (err) {
+                showDevToast('Ошибка восстановления снимка');
+            }
+        }
+
+        function inspectLocalStorage() {
+            try {
+                const win = getMainWindow();
+                const out = {};
+                for (let i = 0; i < win.localStorage.length; i++) {
+                    const k = win.localStorage.key(i);
+                    if (!k || k === SNAPSHOT_STORAGE_KEY || k === FAB_POS_STORAGE_KEY) continue;
+                    const raw = win.localStorage.getItem(k);
+                    try {
+                        out[k] = JSON.parse(raw);
+                    } catch (e) {
+                        out[k] = raw;
+                    }
+                }
+                setConsoleOutput(JSON.stringify(out, null, 2));
+            } catch (err) {
+                setConsoleOutput('Ошибка чтения localStorage: ' + err.message);
+            }
+        }
+
+        function handleFullResetClick() {
+            const btn = document.getElementById('dev-reset-btn');
+            if (!resetConfirmArmed) {
+                resetConfirmArmed = true;
+                if (btn) btn.textContent = 'Нажмите ещё раз для сброса';
+                clearTimeout(resetConfirmTimer);
+                resetConfirmTimer = setTimeout(() => {
+                    resetConfirmArmed = false;
+                    if (btn) btn.textContent = 'Полный сброс данных';
+                }, 3000);
+                return;
+            }
+            resetConfirmArmed = false;
+            clearTimeout(resetConfirmTimer);
+            if (btn) btn.textContent = 'Полный сброс данных';
+
+            try {
+                evalInApp(`[
+                    STORAGE_KEY_DATA,
+                    STORAGE_KEY_UI,
+                    STORAGE_KEY_THEME,
+                    STORAGE_KEY_PALETTE,
+                    STORAGE_KEY_LANG,
+                    STORAGE_KEY_API_KEY,
+                    STORAGE_KEY_PROXY_URL,
+                    STORAGE_KEY_MODEL,
+                    STORAGE_KEY_AUTO_FALLBACK,
+                    STORAGE_KEY_AI_MODE,
+                    STORAGE_KEY_STREAK,
+                    STORAGE_KEY_PWA_DISMISS
+                ].forEach(k => localStorage.removeItem(k));`);
+                loadMainApp(false);
+                showDevToast('Все данные сброшены');
+            } catch (err) {
+                showDevToast('Ошибка сброса');
+            }
+        }
+
+        function setConsoleCmd(cmd) {
+            const input = document.getElementById('dev-console-input');
+            if (input) input.value = cmd;
+            runConsoleInput();
+        }
+
+        function setConsoleOutput(text) {
+            const out = document.getElementById('dev-console-output');
+            if (out) out.textContent = text;
+        }
+
+        function runConsoleInput() {
+            const input = document.getElementById('dev-console-input');
+            const code = (input ? input.value : '').trim();
+            if (!code) return;
+            try {
+                const res = evalInApp(code);
+                if (typeof res === 'undefined') {
+                    setConsoleOutput('undefined');
+                } else if (typeof res === 'string') {
+                    setConsoleOutput(res);
+                } else {
+                    setConsoleOutput(JSON.stringify(res, null, 2));
+                }
+                refreshDiagnostics();
+            } catch (err) {
+                setConsoleOutput('Error: ' + (err && err.message ? err.message : String(err)));
+            }
+        }
+
+        // ==================== ОГОНЁК ====================
+        function devIgniteToday() {
+            runInApp(`(() => {
+                const today = getLocalDateKey();
+                if (!streakData.activeDays.includes(today)) streakData.activeDays.push(today);
+                streakData.activeDays.sort();
+                saveStreakToStorage();
+                updateStreakUI(true);
+            })()`);
+            showDevToast('Огонёк зажжён на сегодня');
+        }
+
+        function devUnlightToday() {
+            runInApp(`(() => {
+                const today = getLocalDateKey();
+                streakData.activeDays = streakData.activeDays.filter(d => d !== today);
+                saveStreakToStorage();
+                updateStreakUI(false);
+            })()`);
+            showDevToast('Отметка за сегодня снята');
+        }
+
+        function devSetStreakDays(days) {
+            runInApp(`(() => {
+                const today = getLocalDateKey();
+                const set = new Set(streakData.activeDays);
+                for (let i = 0; i < ${Number(days)}; i++) set.add(addDaysToDateKey(today, -i));
+                streakData.activeDays = Array.from(set).sort();
+                saveStreakToStorage();
+                updateStreakUI(true);
+            })()`);
+            showDevToast(`Установлена серия ${days} дн.`);
+        }
+
+        function devShiftStreakYesterday() {
+            runInApp(`(() => {
+                streakData.activeDays = streakData.activeDays.map(d => addDaysToDateKey(d, -1));
+                lastRenderedStreakDayKey = '';
+                saveStreakToStorage();
+                updateStreakUI(false);
+            })()`);
+            showDevToast('История сдвинута на 1 день назад');
+        }
+
+        function devResetStreak() {
+            runInApp(`(() => {
+                streakData = { activeDays: [] };
+                saveStreakToStorage();
+                updateStreakUI(false);
+            })()`);
+            showDevToast('История огонька очищена');
+        }
+
+        // ==================== ЖЕСТЫ И ИИ ====================
+        function toggleAISkeleton() {
+            runInApp(`(() => {
+                switchTab('ai');
+                setAIGeneratorMode('api');
+                document.getElementById('ai-loading-skeleton').classList.toggle('hidden');
+            })()`);
+            closeDevDrawer();
+        }
+
+        function toggleSwipeHud() {
+            isSwipeHudEnabled = !isSwipeHudEnabled;
+            const btn = document.getElementById('dev-swipe-hud-btn');
+            if (isSwipeHudEnabled) {
+                attachSwipeHudToFrame();
+                swipeHud.classList.add('visible');
+                if (btn) btn.textContent = 'Выключить HUD отладки свайпов';
+                closeDevDrawer();
+                showDevToast('HUD свайпов включён');
+            } else {
+                detachSwipeHudFromFrame();
+                swipeHud.classList.remove('visible');
+                if (btn) btn.textContent = 'Включить HUD отладки свайпов';
+            }
+        }
+
+        function detachSwipeHudFromFrame() {
+            if (typeof swipeDetachFn === 'function') {
+                swipeDetachFn();
+                swipeDetachFn = null;
+            }
+        }
+
+        function attachSwipeHudToFrame() {
+            detachSwipeHudFromFrame();
+            const win = getMainWindow();
+            if (!win || !win.document) return;
+            const mainEl = win.document.getElementById('app-main');
+            if (!mainEl) return;
+
+            let sx = 0, sy = 0;
+            const modalCount = () => win.document.querySelectorAll('.fixed.inset-0[id^="modal-"]:not(.hidden)').length;
+
+            const onStart = (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                sx = e.touches[0].clientX;
+                sy = e.touches[0].clientY;
+                const blocked = Boolean(e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"], [data-no-tab-swipe]'));
+                swipeHud.textContent = `touchstart x=${Math.round(sx)} y=${Math.round(sy)} | openModals=${modalCount()} | blocked=${blocked}`;
+            };
+            const onMove = (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                const dx = Math.round(e.touches[0].clientX - sx);
+                const dy = Math.round(e.touches[0].clientY - sy);
+                swipeHud.textContent = `touchmove dx=${dx} dy=${dy} | openModals=${modalCount()}`;
+            };
+            const onEnd = (e) => {
+                if (!e.changedTouches || !e.changedTouches[0]) return;
+                const dx = Math.round(e.changedTouches[0].clientX - sx);
+                const dy = Math.round(e.changedTouches[0].clientY - sy);
+                const tab = (() => { try { return evalInApp('uiState.activeTab'); } catch (err) { return '?'; } })();
+                swipeHud.textContent = `touchend dx=${dx} dy=${dy} | tab=${tab}`;
+            };
+            const onCancel = () => {
+                swipeHud.textContent = 'touchcancel (браузер перехватил жест)';
+            };
+
+            mainEl.addEventListener('touchstart', onStart, { passive: true });
+            mainEl.addEventListener('touchmove', onMove, { passive: true });
+            mainEl.addEventListener('touchend', onEnd, { passive: true });
+            mainEl.addEventListener('touchcancel', onCancel, { passive: true });
+
+            swipeDetachFn = () => {
+                mainEl.removeEventListener('touchstart', onStart);
+                mainEl.removeEventListener('touchmove', onMove);
+                mainEl.removeEventListener('touchend', onEnd);
+                mainEl.removeEventListener('touchcancel', onCancel);
+            };
+        }
+
+        // ==================== СЕТЬ И PWA ====================
+        function updateOfflineButtonUI() {
+            const btn = document.getElementById('dev-offline-btn');
+            if (!btn) return;
+            btn.textContent = isEmulatedOffline ? 'Эмуляция офлайна: ВКЛ' : 'Эмуляция офлайна: выкл';
+            btn.className = isEmulatedOffline ? 'dbtn dbtn-amber' : 'dbtn';
+        }
+
+        function toggleOfflineEmulation() {
+            isEmulatedOffline = !isEmulatedOffline;
+            runInApp(`(() => {
+                Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => ${!isEmulatedOffline} });
+                window.dispatchEvent(new Event('${isEmulatedOffline ? 'offline' : 'online'}'));
+            })()`);
+            updateOfflineButtonUI();
+            showDevToast(isEmulatedOffline ? 'Офлайн-режим эмулирован' : 'Онлайн-режим возвращён');
+        }
+
+        function showPWABannerPreview() {
+            runInApp(`(() => {
+                const banner = document.getElementById('pwa-install-banner');
+                if (banner) banner.classList.remove('hidden');
+            })()`);
+        }
+
+        function resetPWADismiss() {
+            runInApp(`localStorage.removeItem(STORAGE_KEY_PWA_DISMISS);`);
+            showDevToast('Таймер скрытия PWA сброшен');
+        }
+
+        async function refreshSwInfo() {
+            const el = document.getElementById('dev-sw-info');
+            if (!el) return;
+            const lines = [];
+            try {
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    lines.push('SW registrations (' + regs.length + '):');
+                    regs.forEach(r => lines.push('  - ' + r.scope));
+                } else {
+                    lines.push('Service Worker не поддерживается');
+                }
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    lines.push('Cache keys (' + keys.length + '):');
+                    keys.forEach(k => lines.push('  - ' + k));
+                }
+            } catch (err) {
+                lines.push('Ошибка чтения SW/кэша: ' + err.message);
+            }
+            el.textContent = lines.join('\n');
+        }
+
+        async function clearSwAndCaches(silent = false) {
+            try {
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map(r => r.unregister()));
+                }
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+                await refreshSwInfo();
+                if (!silent) showDevToast('Service Worker и кэш очищены');
+            } catch (err) {
+                if (!silent) showDevToast('Ошибка очистки кэша');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        initDevAuthGate();
+    </script>
+</body>
+</html>
